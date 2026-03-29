@@ -1,0 +1,58 @@
+import sqlite3
+
+connection = sqlite3.connect('library.db')
+cursor = connection.cursor()
+
+
+cursor.execute('''
+CREATE TABLE IF NOT EXISTS books (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    author TEXT NOT NULL
+)
+''')
+
+
+def display_books():
+    cursor.execute('SELECT * FROM books')
+    rows = cursor.fetchall()
+    if not rows:
+        print("\n--- База даних порожня ---")
+    else:
+        print("\nПоточний список книг:")
+        print("-" * 30)
+        for row in rows:
+            print(f"ID: {row[0]} | Книга: {row[1]} | Автор: {row[2]}")
+        print("-" * 30)
+
+cursor.execute('SELECT COUNT(*) FROM books')
+if cursor.fetchone()[0] == 0:
+    books = [('Кобзар', 'Т. Шевченко'), ('1984', 'Дж. Орвелл'), ('Відьмак', 'А. Сапковський')]
+    cursor.executemany('INSERT INTO books (title, author) VALUES (?, ?)', books)
+    connection.commit()
+
+
+display_books()
+
+try:
+    user_input = input("\nВведіть ID книги, яку хочете видалити: ")
+    
+    if user_input.strip():
+        book_id = int(user_input) 
+        
+
+        cursor.execute('SELECT * FROM books WHERE id = ?', (book_id,))
+        if cursor.fetchone():
+            cursor.execute('DELETE FROM books WHERE id = ?', (book_id,))
+            connection.commit()
+            print(f"Книга {book_id} видалена")
+        else:
+            print(f"Помилка, книги {book_id} не існує")
+            
+    display_books()
+
+except ValueError:
+    print("Помилка")
+
+finally:
+    connection.close()
